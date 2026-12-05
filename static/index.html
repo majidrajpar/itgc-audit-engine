@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ITGC Audit Workbench</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --sidebar: #0b192c;
+      --sidebar-hover: #152a45;
+      --sidebar-border: #1e3a5f;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --pass-bg: #dcfce7;
+      --pass-fg: #166534;
+      --obs-bg: #fef3c7;
+      --obs-fg: #92400e;
+      --def-bg: #fee2e2;
+      --def-fg: #991b1b;
+      --na-bg: #e2e8f0;
+      --na-fg: #475569;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      min-height: 100vh;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Left Sidebar */
+    aside {
+      width: 280px;
+      background: var(--sidebar);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      border-right: 1px solid var(--sidebar-border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand {
+      padding: 22px 20px 18px;
+      border-bottom: 1px solid var(--sidebar-border);
+    }
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #60a5fa;
+    }
+    .brand h1 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-section {
+      padding: 16px 14px 8px;
+    }
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      padding: 0 8px 8px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      transition: background 0.15s, color 0.15s;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-item.active { background: #1d4ed8; color: #fff; font-weight: 600; }
+    .nav-pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      color: #e2e8f0;
+    }
+
+    .coverage-box {
+      margin: 12px 14px 20px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #112540;
+      border: 1px solid var(--sidebar-border);
+    }
+    .coverage-box h3 {
+      margin: 0 0 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+    .cov-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 3px 0;
+      color: #cbd5e1;
+    }
+    .cov-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .cov-ready { background: #22c55e; }
+    .cov-skip { background: #475569; }
+    .cov-status {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .cov-status.ready { color: #4ade80; }
+    .cov-status.skip { color: #64748b; }
+
+    /* Main Canvas */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .date-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .date-group input {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--ink);
+      background: #f8fafc;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-ghost { background: #fff; color: var(--ink); border-color: var(--border); }
+    .btn-ghost:hover { background: #f8fafc; }
+
+    .content {
+      padding: 24px 28px 64px;
+      max-width: 1120px;
+      width: 100%;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .section-head {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafbfc;
+    }
+    .section-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .section-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 8px 16px 0;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-dot { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; }
+    .tab-dot.loaded { background: #16a34a; }
+
+    .tab-panel { padding: 20px 22px; display: none; }
+    .tab-panel.active { display: block; }
+
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .panel-desc { margin: 0; font-size: 13px; color: var(--muted); }
+    .badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .dropzone {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 24px 18px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: #eff6ff; }
+    .dropzone.loaded { border-color: #16a34a; background: #f0fdf4; }
+    .dropzone p { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; }
+    .dropzone span { font-size: 12px; color: var(--muted); }
+
+    .preview-wrap {
+      margin-top: 14px;
+      display: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      background: #fff;
+    }
+    .preview-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 7px 10px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .schema-row { margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+    .col-pill {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin: 3px 4px 0 0;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Results */
+    #results-panel { display: none; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); }
+    th {
+      background: #f8fafc;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-PASS { background: var(--pass-bg); color: var(--pass-fg); }
+    .pill-OBSERVATION, .pill-SCHEMA_DRIFT, .pill-QUARANTINED_ROWS { background: var(--obs-bg); color: var(--obs-fg); }
+    .pill-DEFICIENCY, .pill-ERROR { background: var(--def-bg); color: var(--def-fg); }
+    .pill-SELF_HEALED { background: #cffafe; color: #155e75; }
+    .pill-NOT_TESTED, .pill-NOT_PROVIDED { background: var(--na-bg); color: var(--na-fg); }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      aside { width: 100%; height: auto; position: static; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <div class="brand-tag">Continuous Controls</div>
+      <h1>ITGC Audit Workbench</h1>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Domains</div>
+      <div id="sidebar-nav"></div>
+    </div>
+
+    <div class="coverage-box">
+      <h3>Live Scope Coverage</h3>
+      <div id="coverage-list"></div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="date-group">
+          Period
+          <input type="date" id="periodStart" value="2026-01-01" />
+          to
+          <input type="date" id="periodEnd" value="2026-03-31" />
+        </div>
+        <span id="uploadSummary" style="font-size:12.5px; font-weight:600; color:var(--muted);">0 / 13 datasets staged</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="clearAllBtn" type="button">Clear All</button>
+        <button class="btn btn-primary" id="runBtn" type="button">Run ITGC Tests</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div id="sections-root"></div>
+
+      <section id="results-panel" class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>Audit Execution Results</h2>
+            <p id="resultsSubtitle"></p>
+          </div>
+          <a id="downloadLink" class="btn btn-primary" href="#">Download Excel Workpaper (.xlsx)</a>
+        </div>
+        <div class="tab-bar">
+          <button class="tab-btn active" id="resTabControls" type="button">Control Matrix</button>
+          <button class="tab-btn" id="resTabIpe" type="button">IPE &amp; Quarantine Log</button>
+        </div>
+        <div style="padding: 20px 22px;">
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div id="resViewControls" style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Control</th>
+                  <th>Domain</th>
+                  <th>Objective</th>
+                  <th>Pop.</th>
+                  <th>Exc.</th>
+                  <th>Rating</th>
+                  <th>Summary / Coverage Note</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+          <div id="resViewIpe" style="display:none; overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Table</th>
+                  <th>IPE Status</th>
+                  <th>Valid Rows</th>
+                  <th>Quarantined</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="ipeBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const uploadedFiles = {};
+    let schemaSections = [];
+
+    const CONTROL_DEPS = [
+      { id: 'APD-01', req: ['iam_users', 'access_tickets'] },
+      { id: 'APD-02', req: ['hr_terminations', 'iam_users'] },
+      { id: 'APD-03', req: ['iam_users'], anyOf: ['auth_logs', 'uar_signoff'] },
+      { id: 'APD-04', req: ['iam_users'] },
+      { id: 'APD-05', req: ['user_entitlements', 'sod_rules'] },
+      { id: 'CM-01', req: ['prod_deployments', 'change_tickets'] },
+      { id: 'CM-02', req: ['prod_deployments', 'change_tickets'] },
+      { id: 'CM-03', req: ['change_tickets'] },
+      { id: 'CO-01', req: [], anyOf: ['incidents', 'batch_jobs', 'backup_runs'] },
+    ];
+
+    async function init() {
+      const res = await fetch('/api/schema');
+      const data = await res.json();
+      schemaSections = data.sections;
+      renderSidebar();
+      renderSections();
+      updateSummary();
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = schemaSections.map((sec, idx) => `
+        <a class="nav-item ${idx === 0 ? 'active' : ''}" href="#sec-${sec.id}" data-nav="${sec.id}">
+          <span>${sec.title}</span>
+          <span class="nav-pill" id="nav-count-${sec.id}">0/${sec.inputs.length}</span>
+        </a>
+      `).join('');
+
+      nav.querySelectorAll('.nav-item').forEach(el => {
+        el.addEventListener('click', () => {
+          nav.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+          el.classList.add('active');
+        });
+      });
+    }
+
+    function renderSections() {
+      const root = document.getElementById('sections-root');
+      root.innerHTML = '';
+
+      schemaSections.forEach((sec) => {
+        const card = document.createElement('section');
+        card.className = 'section-card';
+        card.id = `sec-${sec.id}`;
+
+        card.innerHTML = `
+          <div class="section-head">
+            <div>
+              <h2>${sec.title}</h2>
+              <p>${sec.subtitle}</p>
+            </div>
+            <span class="pill pill-NOT_TESTED" id="sec-badge-${sec.id}">0 / ${sec.inputs.length} uploaded</span>
+          </div>
+        `;
+
+        const tabBar = document.createElement('div');
+        tabBar.className = 'tab-bar';
+        const panelsWrap = document.createElement('div');
+
+        sec.inputs.forEach((inp, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `tab-btn ${idx === 0 ? 'active' : ''}`;
+          btn.dataset.sec = sec.id;
+          btn.dataset.key = inp.key;
+          btn.innerHTML = `<span class="tab-dot" id="dot-${inp.key}"></span>${inp.label}`;
+          btn.addEventListener('click', () => activateTab(sec.id, inp.key));
+          tabBar.appendChild(btn);
+
+          const panel = document.createElement('div');
+          panel.className = `tab-panel ${idx === 0 ? 'active' : ''}`;
+          panel.id = `panel-${inp.key}`;
+          panel.dataset.sec = sec.id;
+
+          const controlBadges = inp.controls.map(c => `<span class="badge">${c}</span>`).join('');
+          const colPills = inp.columns.map(c => `<span class="col-pill">${c}</span>`).join('');
+
+          panel.innerHTML = `
+            <div class="panel-top">
+              <div>
+                <p class="panel-desc">${inp.description}</p>
+                <div class="badges">${controlBadges}</div>
+              </div>
+              <a class="btn btn-ghost" href="/api/template/${inp.key}" download>CSV Template</a>
+            </div>
+            <div class="dropzone" id="dz-${inp.key}">
+              <p id="dz-title-${inp.key}">Drop ${inp.key}.csv here or click to browse</p>
+              <span id="dz-sub-${inp.key}">Leave empty to exclude — report will record "Data was not provided"</span>
+              <input type="file" accept=".csv" id="file-${inp.key}" style="display:none;" />
+              <div id="actions-${inp.key}" style="display:none; margin-top:10px;">
+                <button type="button" class="btn btn-ghost" id="clear-${inp.key}">Remove File</button>
+              </div>
+            </div>
+            <div class="preview-wrap" id="preview-${inp.key}"></div>
+            <div class="schema-row">Expected columns: ${colPills}</div>
+          `;
+          panelsWrap.appendChild(panel);
+        });
+
+        card.appendChild(tabBar);
+        card.appendChild(panelsWrap);
+        root.appendChild(card);
+
+        sec.inputs.forEach(inp => bindUploadEvents(inp.key));
+      });
+    }
+
+    function activateTab(secId, key) {
+      document.querySelectorAll(`.tab-btn[data-sec="${secId}"]`).forEach(b => b.classList.toggle('active', b.dataset.key === key));
+      document.querySelectorAll(`.tab-panel[data-sec="${secId}"]`).forEach(p => p.classList.toggle('active', p.id === `panel-${key}`));
+    }
+
+    function bindUploadEvents(key) {
+      const dz = document.getElementById(`dz-${key}`);
+      const input = document.getElementById(`file-${key}`);
+      const clearBtn = document.getElementById(`clear-${key}`);
+
+      dz.addEventListener('click', (e) => {
+        if (e.target.id === `clear-${key}`) return;
+        input.click();
+      });
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) setFile(key, e.dataTransfer.files[0]);
+      });
+      input.addEventListener('change', () => {
+        if (input.files && input.files[0]) setFile(key, input.files[0]);
+      });
+      clearBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearFile(key);
+      });
+    }
+
+    function setFile(key, file) {
+      uploadedFiles[key] = file;
+      const dz = document.getElementById(`dz-${key}`);
+      dz.classList.add('loaded');
+      document.getElementById(`dot-${key}`).classList.add('loaded');
+      document.getElementById(`dz-title-${key}`).textContent = file.name;
+      document.getElementById(`dz-sub-${key}`).textContent = `${(file.size / 1024).toFixed(1)} KB staged`;
+      document.getElementById(`actions-${key}`).style.display = 'block';
+      previewCsv(key, file);
+      updateSummary();
+    }
+
+    function clearFile(key) {
+      delete uploadedFiles[key];
+      const input = document.getElementById(`file-${key}`);
+      if (input) input.value = '';
+      const dz = document.getElementById(`dz-${key}`);
+      if (dz) dz.classList.remove('loaded');
+      const dot = document.getElementById(`dot-${key}`);
+      if (dot) dot.classList.remove('loaded');
+      const t = document.getElementById(`dz-title-${key}`);
+      if (t) t.textContent = `Drop ${key}.csv here or click to browse`;
+      const s = document.getElementById(`dz-sub-${key}`);
+      if (s) s.textContent = `Leave empty to exclude — report will record "Data was not provided"`;
+      const a = document.getElementById(`actions-${key}`);
+      if (a) a.style.display = 'none';
+      const p = document.getElementById(`preview-${key}`);
+      if (p) { p.style.display = 'none'; p.innerHTML = ''; }
+      updateSummary();
+    }
+
+    function previewCsv(key, file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = String(e.target.result || '').split(/\r?\n/).filter(l => l.trim() !== '').slice(0, 4);
+        const wrap = document.getElementById(`preview-${key}`);
+        if (lines.length === 0) { wrap.style.display = 'none'; return; }
+        const headers = lines[0].split(',');
+        const rows = lines.slice(1).map(l => l.split(','));
+        wrap.innerHTML = `
+          <div class="preview-title">Quick Preview (first ${rows.length} rows)</div>
+          <table>
+            <thead><tr>${headers.map(h => `<th>${h.trim()}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(r => `<tr>${headers.map((_, i) => `<td>${(r[i] || '').trim()}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table>
+        `;
+        wrap.style.display = 'block';
+      };
+      reader.readAsText(file.slice(0, 4096));
+    }
+
+    function updateSummary() {
+      const totalInputs = schemaSections.reduce((acc, s) => acc + s.inputs.length, 0);
+      const totalLoaded = Object.keys(uploadedFiles).length;
+      document.getElementById('uploadSummary').textContent = `${totalLoaded} / ${totalInputs} datasets staged`;
+
+      schemaSections.forEach((sec) => {
+        const count = sec.inputs.filter(i => uploadedFiles[i.key]).length;
+        const navPill = document.getElementById(`nav-count-${sec.id}`);
+        if (navPill) navPill.textContent = `${count}/${sec.inputs.length}`;
+        const badge = document.getElementById(`sec-badge-${sec.id}`);
+        if (badge) {
+          badge.textContent = `${count} / ${sec.inputs.length} uploaded`;
+          badge.className = `pill ${count > 0 ? 'pill-PASS' : 'pill-NOT_TESTED'}`;
+        }
+      });
+
+      const covEl = document.getElementById('coverage-list');
+      covEl.innerHTML = CONTROL_DEPS.map(c => {
+        const reqOk = c.req.every(k => Boolean(uploadedFiles[k]));
+        const anyOk = !c.anyOf || c.anyOf.some(k => Boolean(uploadedFiles[k]));
+        const ready = reqOk && anyOk;
+        return `
+          <div class="cov-row">
+            <span><span class="cov-dot ${ready ? 'cov-ready' : 'cov-skip'}"></span>${c.id}</span>
+            <span class="cov-status ${ready ? 'ready' : 'skip'}">${ready ? 'Ready' : 'No Data'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      Object.keys(uploadedFiles).forEach(k => clearFile(k));
+    });
+
+    document.getElementById('resTabControls').addEventListener('click', () => {
+      document.getElementById('resTabControls').classList.add('active');
+      document.getElementById('resTabIpe').classList.remove('active');
+      document.getElementById('resViewControls').style.display = 'block';
+      document.getElementById('resViewIpe').style.display = 'none';
+    });
+    document.getElementById('resTabIpe').addEventListener('click', () => {
+      document.getElementById('resTabIpe').classList.add('active');
+      document.getElementById('resTabControls').classList.remove('active');
+      document.getElementById('resViewIpe').style.display = 'block';
+      document.getElementById('resViewControls').style.display = 'none';
+    });
+
+    document.getElementById('runBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      btn.textContent = 'Running...';
+      try {
+        const formData = new FormData();
+        formData.append('period_start', document.getElementById('periodStart').value);
+        formData.append('period_end', document.getElementById('periodEnd').value);
+        Object.entries(uploadedFiles).forEach(([k, f]) => formData.append(k, f, f.name));
+
+        const res = await fetch('/api/run', { method: 'POST', body: formData });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderResults(await res.json());
+      } catch (err) {
+        alert('Error running ITGC tests: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run ITGC Tests';
+      }
+    });
+
+    function renderResults(data) {
+      const panel = document.getElementById('results-panel');
+      panel.style.display = 'block';
+      document.getElementById('downloadLink').href = data.download_url;
+      document.getElementById('resultsSubtitle').textContent =
+        `Run ${data.run_id}  |  Staged: ${data.uploaded_tables.length ? data.uploaded_tables.join(', ') : 'None'}`;
+
+      const s = data.summary;
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Tested</div><div class="kpi-value">${s.controls_tested} / ${s.controls_in_scope}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Not Tested</div><div class="kpi-value">${s.not_tested}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Passed</div><div class="kpi-value">${s.passed}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Deficiencies</div><div class="kpi-value">${s.deficiencies}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Exceptions</div><div class="kpi-value">${s.total_exceptions}</div></div>
+      `;
+
+      document.getElementById('resultsBody').innerHTML = data.controls.map(c => `
+        <tr>
+          <td><strong>${c.control_id}</strong></td>
+          <td>${c.domain}</td>
+          <td>${c.title}</td>
+          <td>${c.population_size}</td>
+          <td>${c.exception_count}</td>
+          <td><span class="pill pill-${c.status}">${c.status}</span></td>
+          <td>${c.summary_note}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('ipeBody').innerHTML = data.ipe.map(r => `
+        <tr>
+          <td><strong>${r.table_name}</strong></td>
+          <td><span class="pill pill-${r.status}">${r.status}</span></td>
+          <td>${r.row_count}</td>
+          <td>${r.quarantined_rows}</td>
+          <td>${r.notes}</td>
+        </tr>
+      `).join('');
+
+      panel.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+services:
+  itgc-audit-engine:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./output:/app/output
+    restart: unless-stopped

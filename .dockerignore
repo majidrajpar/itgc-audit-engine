@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+output/
+sample_data/
+dirty_data/
+kaggle_raw/
+kaggle_ready/
+.git/
+.venv/
+*.xlsx
